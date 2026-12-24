@@ -28,7 +28,8 @@ function themeColors() {
     // 段階 0（低い）〜 4（高い）
     steps: [v("--chart-5"), v("--chart-4"), v("--chart-3"), v("--chart-2"), v("--chart-1")],
     none: v("--muted-foreground"),
-    border: v("--card"),
+    // 境界線。いちばん薄い段階の色は背景の地図とほぼ同じなので、線で範囲が分かるようにする
+    border: v("--foreground"),
     mine: v("--celebrate"),
   };
 }
@@ -115,9 +116,10 @@ export default function AreaMap({
       const shape = L.geoJSON(feature as Feature<Geometry, AreaProps>, {
         style: {
           color: mine ? colors.mine : colors.border,
-          weight: mine ? 4 : 2,
+          weight: mine ? 4 : 1.5,
+          opacity: mine ? 1 : 0.7,
           fillColor: step == null ? colors.none : colors.steps[step],
-          fillOpacity: 0.7,
+          fillOpacity: 0.65,
         },
       })
         .bindPopup(() => popupContent(item, mine, pending))
