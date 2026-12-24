@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { ApiRequestError, fetchRanking } from "@/lib/api";
+import { areaOfPrecinct } from "@/lib/areas";
 import { formatDate } from "@/lib/election-status";
 import { readLastPrecinctNumber } from "@/lib/last-precinct";
 import type { RankingKind } from "@/lib/ranking";
@@ -20,8 +21,9 @@ export function useRankingData() {
   // 現在時刻は読み込み完了時に一緒に記録する（事前レンダリング中に時刻を読まないため）
   const [loaded, setLoaded] = useState<{ data: RankingResponse; now: Date } | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
-  // 端末に保存した投票区番号。サーバー側の事前レンダリングでは null
+  // 端末に保存した投票区番号から、自分のエリアを決める。サーバー側の事前レンダリングでは null
   const myNumber = useSyncExternalStore(noopSubscribe, readLastPrecinctNumber, () => null);
+  const myAreaId = areaOfPrecinct(myNumber)?.id ?? null;
 
   useEffect(() => {
     fetchRanking().then(
@@ -30,7 +32,7 @@ export function useRankingData() {
     );
   }, []);
 
-  return { loaded, loadError, myNumber };
+  return { loaded, loadError, myAreaId };
 }
 
 // 最初に開くタブと、集計前・集計期間の文言（docs/spec.md 9.1・9.2）

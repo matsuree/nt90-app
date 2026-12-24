@@ -61,6 +61,18 @@ export default function AboutPage() {
                 地理院タイル
               </a>
             </li>
+            <li>
+              エリアの境界：
+              <a
+                href="https://www.e-stat.go.jp/gis"
+                className="text-primary underline"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                e-Stat
+              </a>
+              （令和2年国勢調査 小地域境界データ）を加工して作成
+            </li>
           </ul>
         </CardContent>
       </Card>

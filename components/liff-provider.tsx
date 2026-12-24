@@ -29,7 +29,7 @@ export function LiffProvider({ children }: { children: React.ReactNode }) {
 
     (async () => {
       try {
-        // 初期化は lib/liff.ts で1回だけ行う（クーポン一覧など他の画面と共有）
+        // 初期化は lib/liff.ts で1回だけ行う
         const liff = await getLiff();
 
         if (!liff.isLoggedIn()) {
