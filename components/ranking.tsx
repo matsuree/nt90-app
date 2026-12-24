@@ -4,7 +4,8 @@ import { ErrorScreen, LoadingScreen, NoElectionScreen } from "@/components/statu
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { formatCount } from "@/lib/election-status";
-import { formatRate, rankPrecincts, type RankedPrecinct } from "@/lib/ranking";
+import { formatPrecinctNumbers } from "@/lib/areas";
+import { aggregateAreas, formatRate, rankAreas, type RankedArea } from "@/lib/ranking";
 import type { RankingResponse } from "@/lib/types";
 import { RANKING_TABS as TABS, rankingContext, useRankingData } from "@/lib/use-ranking";
 import { cn } from "@/lib/utils";
@@ -13,7 +14,7 @@ type Loaded = Extract<RankingResponse, { precincts: unknown }>;
 
 // ランキング（docs/ui.md S6、docs/spec.md 8.2・9章）
 export function Ranking() {
-  const { loaded, loadError, myNumber } = useRankingData();
+  const { loaded, loadError, myAreaId } = useRankingData();
 
   if (loadError) return <ErrorScreen message={loadError} />;
   if (!loaded) return <LoadingScreen />;
@@ -21,11 +22,12 @@ export function Ranking() {
 
   const { election, precincts } = loaded.data as Loaded;
   const { defaultTab, pendingNote, periodNote } = rankingContext(election, precincts, loaded.now);
+  const areas = aggregateAreas(precincts);
 
   return (
     <div className="flex flex-1 flex-col gap-4 px-4 pt-4 pb-6">
       <header>
-        <h1 className="text-xl font-bold">投票区ランキング</h1>
+        <h1 className="text-xl font-bold">エリア別ランキング</h1>
         <p className="text-sm text-muted-foreground">{election.name}</p>
       </header>
 
@@ -39,8 +41,8 @@ export function Ranking() {
         </TabsList>
 
         {TABS.map((t) => {
-          const ranked = rankPrecincts(precincts, t.kind);
-          const mine = ranked.find((r) => r.stats.number === myNumber) ?? null;
+          const ranked = rankAreas(areas, t.kind);
+          const mine = ranked.find((r) => r.stats.area.id === myAreaId) ?? null;
           return (
             <TabsContent key={t.kind} value={t.kind} className="flex flex-col gap-4 pt-2">
               {pendingNote[t.kind] ? (
@@ -49,11 +51,11 @@ export function Ranking() {
                 </p>
               ) : (
                 <>
-                  <MyPrecinctCard mine={mine} total={ranked.length} />
+                  <MyAreaCard mine={mine} total={ranked.length} />
                   <p className="text-sm text-muted-foreground">{periodNote[t.kind]}</p>
                   <ol className="flex flex-col">
                     {ranked.map((r) => (
-                      <RankingRow key={r.stats.precinctId} item={r} highlighted={r === mine} />
+                      <RankingRow key={r.stats.area.id} item={r} highlighted={r === mine} />
                     ))}
                   </ol>
                 </>
@@ -66,18 +68,20 @@ export function Ranking() {
   );
 }
 
-function MyPrecinctCard({ mine, total }: { mine: RankedPrecinct | null; total: number }) {
+function MyAreaCard({ mine, total }: { mine: RankedArea | null; total: number }) {
   return (
     <Card size="sm">
       <CardHeader>
-        <CardTitle>あなたの投票区</CardTitle>
+        <CardTitle>あなたのエリア</CardTitle>
       </CardHeader>
       <CardContent>
         {mine ? (
           <div className="flex items-end justify-between gap-3">
             <div>
-              <p className="font-semibold">第{mine.stats.number}投票区</p>
-              <p className="text-sm text-muted-foreground">{mine.stats.pollingPlaceName}</p>
+              <p className="font-semibold">{mine.stats.area.name}</p>
+              <p className="text-sm text-muted-foreground">
+                {formatPrecinctNumbers(mine.stats.area.precinctNumbers)}
+              </p>
             </div>
             <p className="text-right">
               <span className="text-3xl font-bold text-primary">{mine.rank ?? "—"}</span>
@@ -93,7 +97,7 @@ function MyPrecinctCard({ mine, total }: { mine: RankedPrecinct | null; total: n
   );
 }
 
-function RankingRow({ item, highlighted }: { item: RankedPrecinct; highlighted: boolean }) {
+function RankingRow({ item, highlighted }: { item: RankedArea; highlighted: boolean }) {
   const top3 = item.rank != null && item.rank <= 3;
   return (
     <li
@@ -111,9 +115,9 @@ function RankingRow({ item, highlighted }: { item: RankedPrecinct; highlighted: 
         {item.rank ?? "—"}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block font-semibold">第{item.stats.number}投票区</span>
-        <span className="block truncate text-sm text-muted-foreground">
-          {item.stats.pollingPlaceName}
+        <span className="block font-semibold">{item.stats.area.name}</span>
+        <span className="block text-sm text-muted-foreground">
+          {formatPrecinctNumbers(item.stats.area.precinctNumbers)}
         </span>
       </span>
       <span className="text-right">
